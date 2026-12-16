@@ -193,6 +193,14 @@ void WlrDataControlClipboardInterface::onNewSelection(WlrDataControlOfferIntegra
         return;
     }
 
+    // 适配厂商云桌面粘贴问题：深信服 VDI 等远程桌面会在 offer 中带 uos/remote-copy 标记。
+    // 必须在这里直接忽略，不能进入下面的读取流程——读取文件类 MIME（text/uri-list /
+    // x-special/*-copied-files）会被远程桌面客户端当成「用户粘贴」，从而立即发起文件传输。
+    if (mimeTypes.contains(QStringLiteral("uos/remote-copy"))) {
+        qInfo() << "FROM_SHENXINFU_CLIPBOARD_MANAGER";
+        return;
+    }
+
     for (auto it = mimeTypes.begin(); it != mimeTypes.end(); ) {
         // 根据窗管的要求，不读取纯大写、和不含'/'的字段，因为源窗口可能没有写入这些字段的数据，导致获取数据的线程一直等待。
         if ((it->contains("/") || it->toUpper() != *it)
